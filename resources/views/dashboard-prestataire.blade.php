@@ -1,0 +1,226 @@
+@extends('layouts.app')
+
+@section('styles')
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 40px;
+    }
+    .stat-card {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        border-left: 5px solid var(--primary-blue);
+        animation: slideInLeft 0.6s ease-out;
+        transition: all 0.3s ease;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    }
+    .stat-card.orange {
+        border-left-color: var(--accent-orange);
+        animation: slideInRight 0.6s ease-out;
+    }
+    .stat-card.blue {
+        border-left-color: var(--primary-blue);
+    }
+    .stat-card h3 {
+        font-size: 2.5rem;
+        color: var(--primary-blue);
+        margin: 10px 0;
+        transition: 0.3s ease;
+    }
+    .stat-card.orange h3 {
+        color: var(--accent-orange);
+    }
+    .stat-card.blue h3 {
+        color: var(--primary-blue);
+    }
+    .stat-label {
+        font-size: 0.9rem;
+        color: #666;
+    }
+
+    /* Horizontal Layout for Projects */
+    .dashboard-sections {
+        display: flex;
+        flex-direction: column;
+        gap: 40px;
+    }
+
+    .projects-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+    }
+
+    .project-card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+        border-top: 4px solid var(--primary-blue);
+        animation: fadeIn 0.5s ease-out;
+    }
+
+    .project-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+
+    .project-card h4 {
+        margin-bottom: 10px;
+        color: var(--primary-blue);
+        font-size: 1.1rem;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    .status-published { background: #e3f2fd; color: #1976d2; }
+    .status-active { background: #e8f5e9; color: #388e3c; }
+    .status-completed { background: #f3e5f5; color: #7b1fa2; }
+    .status-pending { background: #fff3e0; color: #f57c00; }
+
+    .quick-actions-bar {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-top: 20px;
+        padding: 20px;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    @media (max-width: 768px) {
+        .dashboard-grid { grid-template-columns: 1fr; }
+        .dashboard-sections { flex-direction: column; }
+        .dashboard-sections aside { width: 100% !important; order: 2; }
+        .dashboard-sections section { width: 100% !important; order: 1; }
+        .quick-actions-bar { flex-direction: column; align-items: stretch; text-align: center; }
+        .quick-actions-bar div { justify-content: center; margin-top: 10px; }
+        h1 { font-size: 1.5rem !important; }
+    }
+</style>
+@endsection
+
+@section('content')
+<div class="container" style="padding-top: 40px; padding-bottom: 60px;">
+    <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 40px;">
+        @if(Auth::user()->profile && Auth::user()->profile->profile_image)
+            <img src="{{ asset('storage/' . Auth::user()->profile->profile_image) }}" alt="{{ Auth::user()->name }}" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 4px solid white; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+        @else
+            <div style="width: 80px; height: 80px; border-radius: 50%; background: #eef2f7; display: flex; align-items: center; justify-content: center; border: 4px solid white; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--primary-blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+        @endif
+        <div>
+            <h1 style="font-weight: 700; margin: 0;">Bienvenue sur votre tableau de bord, {{ Auth::user()->name }} !</h1>
+            <p style="color: #666; font-weight: 500; margin: 5px 0 0;">Gérez vos services, vos contrats et vos demandes</p>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="dashboard-grid">
+        <div class="stat-card blue">
+            <div class="stat-label">Services Actifs</div>
+            <h3>{{ $stats['services_count'] ?? 0 }}</h3>
+        </div>
+
+        <div class="stat-card orange">
+            <div class="stat-label">Demandes en Attente</div>
+            <h3>{{ $stats['pending_orders_count'] ?? 0 }}</h3>
+        </div>
+
+        <div class="stat-card blue">
+            <div class="stat-label">Contrats Actifs</div>
+            <h3>{{ $stats['active_projects_count'] ?? 0 }}</h3>
+        </div>
+
+        <div class="stat-card orange">
+            <div class="stat-label">Projets Terminés</div>
+            <h3>{{ $stats['completed_projects_count'] ?? 0 }}</h3>
+        </div>
+    </div>
+
+    <div class="dashboard-sections">
+        <!-- Mes Services (Horizontal Grid) -->
+        <section>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 style="font-weight: 700; color: #333;">Mes Services & Offres</h3>
+                <a href="{{ route('prestataire.services.create') }}" class="btn btn-primary">+ Nouveau Service</a>
+            </div>
+
+            <div class="projects-grid">
+                @forelse(Auth::user()->services as $service)
+                    <div class="project-card">
+                        @if($service->service_image)
+                            <div style="height: 100px; margin: -20px -20px 15px -20px; border-radius: 12px 12px 0 0; overflow: hidden;">
+                                <img src="{{ asset('storage/' . $service->service_image) }}" alt="{{ $service->title }}" style="width: 100%; height: 100%; object-fit: cover;">
+                            </div>
+                        @else
+                            <div style="height: 10px; margin: -20px -20px 15px -20px; background: var(--primary-blue); border-radius: 12px 12px 0 0;"></div>
+                        @endif
+                        <h4>{{ $service->title }}</h4>
+                        <p style="color: #666; font-size: 0.9rem; margin-bottom: 15px;">
+                            {{ Str::limit($service->description, 80) }}
+                        </p>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <span class="status-badge status-{{ strtolower($service->status) }}">
+                                @if(in_array(strtolower($service->status), ['active', 'published']))
+                                    Publiée
+                                @elseif(strtolower($service->status) === 'pending')
+                                    En attente
+                                @elseif(strtolower($service->status) === 'completed')
+                                    Terminée
+                                @else
+                                    {{ ucfirst($service->status) }}
+                                @endif
+                            </span>
+                            <span style="font-size: 0.85rem; color: #888;">
+                                {{ $service->created_at->format('d/m/Y') }}
+                            </span>
+                        </div>
+                        <div style="padding-top: 15px; border-top: 1px solid #eee;">
+                            <a href="#" style="text-decoration: none; color: var(--primary-blue); font-weight: 600; font-size: 0.9rem;">Gérer ></a>
+                        </div>
+                    </div>
+                @empty
+                    <div class="project-card" style="grid-column: 1 / -1; text-align: center; padding: 40px; border-top: none; border: 2px dashed #ddd;">
+                        <p style="color: #888; margin-bottom: 15px;">Vous n'avez pas encore de services publiés.</p>
+                        <a href="{{ route('prestataire.services.create') }}" class="btn btn-orange">Publier mon premier service</a>
+                    </div>
+                @endforelse
+            </div>
+            
+            <div style="text-align: center; margin-top: 25px;">
+                <a href="{{ route('prestataire.services.index') }}" class="btn btn-outline">Voir tous mes services</a>
+            </div>
+        </section>
+
+        <!-- Actions Rapides Bar -->
+        <section class="quick-actions-bar">
+            <div style="display: flex; gap: 10px;">
+                <a href="{{ route('prestataire.messages.index') }}" class="btn btn-outline">
+                    Messages ({{ $stats['unread_messages_count'] }})
+                </a>
+                <a href="{{ route('prestataire.profile.show') }}" class="btn btn-outline">
+                    Mon Profil
+                </a>
+            </div>
+        </section>
+    </div>
+</div>
+@endsection
